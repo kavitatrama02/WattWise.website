@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WattWise AI – Personal Energy Auditor &amp; Assistant</title>
+  <meta name="theme-color" content="#4338CA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WattWise AI" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Crect%20width%3D%27512%27%20height%3D%27512%27%20rx%3D%27112%27%20fill%3D%27%234338CA%27/%3E%3Cpath%20d%3D%27M284%2096L156%20276h92l-20%20140%20128-180h-92l20-140z%27%20fill%3D%27%23FFFFFF%27/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            forest: {
+              50: '#F4F3FF',
+              100: '#EAE8FF',
+              200: '#D4D0FE',
+              300: '#B0A8FC',
+              400: '#8B7CF8',
+              500: '#6D54F0',
+              600: '#5736E5',
+              700: '#4526C9',
+              800: '#3720A3',
+              900: '#2A1B7A',
+              950: '#170E47',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F5F6FF;
+      color: #141133;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .card-surface {
+      background: #FFFFFF;
+      border: 1px solid #DCD9F8;
+      box-shadow: 0 1px 3px rgba(55, 32, 163, 0.06);
+    }
+    .nav-pill-active { background-color: #4338CA; color: #FFFFFF; }
+    .subtab-active { background-color: #4338CA; color: #FFFFFF; border-color: #4338CA; }
+    .mobile-nav-active { color: #4338CA; }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #C7C2FC; border-radius: 999px; }
+    @media print {
+      header, nav, #mobile-bottom-nav, #floating-ai-btn, .no-print { display: none !important; }
+      body { background: #FFFFFF; }
+      .card-surface { box-shadow: none; border: 1px solid #CBD5E1; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 lg:pb-10">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-forest-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-forest-800 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-forest-950 truncate">WattWise AI</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-100 text-forest-800 border border-forest-200">
+              UN SDG 7
+            </span>
+          </div>
+          <p class="text-[11px] text-forest-700 truncate hidden xl:block">Independent AI Energy Auditor</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation (AI Assistant First) -->
+      <nav class="hidden lg:flex items-center gap-1 bg-forest-50 p-1 rounded-xl border border-forest-100" aria-label="Primary Navigation">
+        <button type="button" data-view="assistant" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+          <span>AI Assistant</span>
+        </button>
+        <button type="button" data-view="dashboard" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" data-view="aifinder" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>AI Finder</span>
+        </button>
+        <button type="button" data-view="calculator" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+          <span>Calculator</span>
+        </button>
+        <button type="button" data-view="simulator" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span>What-If</span>
+        </button>
+        <button type="button" data-view="audit" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+          <span>Audit &amp; Case</span>
+        </button>
+        <button type="button" data-view="learn" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+          <span>Quiz &amp; Learn</span>
+        </button>
+      </nav>
+
+      <!-- XP & Mode Pill -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="xp-header-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-forest-100 text-forest-900 border border-forest-200 hover:bg-forest-200 transition-colors tabular-nums">
+          <i data-lucide="award" class="w-3.5 h-3.5 text-forest-700"></i>
+          <span id="header-xp-label">50 XP</span>
+        </button>
+        <button type="button" id="mode-toggle-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors bg-forest-50 text-forest-800 border-forest-200 hover:bg-forest-100">
+          <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+          <span id="mode-toggle-label">Personal</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-6">
+
+    <!-- Mode Context Banner -->
+    <div id="mode-banner" class="rounded-2xl p-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border-forest-200">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center shrink-0">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="mode-banner-title" class="text-xs sm:text-sm font-semibold text-forest-950">Personal Energy Audit Mode</span>
+            <span id="mode-banner-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-forest-100 text-forest-800">Live Sync</span>
+          </div>
+          <p id="mode-banner-desc" class="text-[11px] sm:text-xs text-forest-700">
+            WattWise AI reads your live appliance list, tariff, and audit metrics in real time.
+          </p>
+        </div>
+      </div>
+      <button type="button" id="banner-action-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest-800 text-white hover:bg-forest-900 transition-colors shrink-0">
+        View Gurugram Case Study
+      </button>
+    </div>
+
+    <!-- ==================== VIEW 0: INDEPENDENT AI ASSISTANT (DEFAULT HERO) ==================== -->
+    <section id="view-assistant" class="view-section space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Main Conversational AI Workspace -->
+        <div class="lg:col-span-8 card-surface rounded-2xl flex flex-col h-[580px] sm:h-[620px] overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-forest-100 bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-700 text-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+                <i data-lucide="bot" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h1 class="text-sm font-bold">WattWise Independent AI Assistant</h1>
+                <p class="text-[11px] text-forest-100">Ask about appliance alternatives, audits, bills, or add appliances in plain English</p>
+              </div>
+            </div>
+            <button type="button" id="new-chat-btn" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition-colors">
+              New Chat
+            </button>
+          </div>
+
+          <!-- Chat Stream -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto chat-scroll p-4 sm:p-5 space-y-4 bg-[#F8F9FF]"></div>
+
+          <!-- Quick Prompts & Input -->
+          <div class="p-3.5 bg-white border-t border-forest-100 space-y-2.5">
+            <div id="prompt-chips" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button type="button" data-prompt="Suggest lower-energy alternatives for my Air Conditioner" class="chip-btn shrink-0 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-medium">AC alternatives</button>
+              <button type="button" data-prompt="Audit my home appliances" class="chip-btn shrink-0 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-medium">Audit my home</button>
+              <button type="button" data-prompt="Compare BLDC fan vs standard ceiling fan" class="chip-btn shrink-0 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-medium">BLDC vs standard fan</button>
+              <button type="button" data-prompt="Why is my electricity bill high?" class="chip-btn shrink-0 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-medium">Why is my bill high?</button>
+              <button type="button" data-prompt="Show the Gurugram October 2026 case study" class="chip-btn shrink-0 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-medium">Gurugram case study</button>
+              <button type="button" data-prompt="What if I replace fans with BLDC and set AC to 25°C?" class="chip-btn shrink-0 px-3 py-1.5 rounded-full bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-medium">What-If simulation</button>
+            </div>
+
+            <form id="chat-form" class="flex items-center gap-2">
+              <button type="button" id="voice-btn" title="Voice Input" class="w-10 h-10 rounded-xl border border-forest-200 bg-forest-50 hover:bg-forest-100 text-forest-800 flex items-center justify-center shrink-0">
+                <i data-lucide="mic" class="w-4 h-4"></i>
+              </button>
+              <input type="text" id="chat-input" autocomplete="off" placeholder="e.g., 'Add 2 ceiling fans 75W 10 hrs' or 'Alternatives for my geyser'..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-forest-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-600" />
+              <button type="submit" class="px-4 h-10 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0">
+                <span>Ask</span>
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Context Panel: Live Home Snapshot & Deep-Dive Shortcuts -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="card-surface rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-forest-950">Live Household Snapshot</h2>
+              <button type="button" data-goto="calculator" class="goto-btn text-xs font-semibold text-forest-700 hover:underline">Edit List</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 tabular-nums">
+              <div class="rounded-xl bg-forest-50 p-3 border border-forest-100">
+                <span class="text-[11px] text-forest-600 block">Monthly Usage</span>
+                <strong id="ai-side-kwh" class="text-lg font-bold text-forest-950">0.0 kWh</strong>
+              </div>
+              <div class="rounded-xl bg-forest-50 p-3 border border-forest-100">
+                <span class="text-[11px] text-forest-600 block">Est. Bill</span>
+                <strong id="ai-side-bill" class="text-lg font-bold text-forest-950">₹0</strong>
+              </div>
+            </div>
+            <div class="rounded-xl bg-forest-800 text-white p-3 flex items-center justify-between">
+              <div class="min-w-0">
+                <span class="text-[10px] uppercase tracking-wider text-forest-200 block">Top Consumer</span>
+                <strong id="ai-side-top" class="text-xs font-bold truncate block">—</strong>
+              </div>
+              <button type="button" id="ai-side-analyze-top" class="px-2.5 py-1.5 rounded-lg bg-white text-forest-900 text-[11px] font-semibold shrink-0 hover:bg-forest-50">
+                Find Alternatives
+              </button>
+            </div>
+          </div>
+
+          <div class="card-surface rounded-2xl p-4 space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-forest-700">Jump to Full Tools</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-goto="dashboard" class="goto-btn p-2.5 rounded-xl bg-forest-50 hover:bg-forest-100 border border-forest-100 text-left">
+                <span class="text-xs font-bold text-forest-950 block">Dashboard</span>
+                <span class="text-[10px] text-forest-700">KPIs &amp; Charts</span>
+              </button>
+              <button type="button" data-goto="aifinder" class="goto-btn p-2.5 rounded-xl bg-forest-50 hover:bg-forest-100 border border-forest-100 text-left">
+                <span class="text-xs font-bold text-forest-950 block">AI Finder</span>
+                <span class="text-[10px] text-forest-700">Side-by-Side</span>
+              </button>
+              <button type="button" data-goto="simulator" class="goto-btn p-2.5 rounded-xl bg-forest-50 hover:bg-forest-100 border border-forest-100 text-left">
+                <span class="text-xs font-bold text-forest-950 block">What-If &amp; Bill</span>
+                <span class="text-[10px] text-forest-700">Before vs After</span>
+              </button>
+              <button type="button" data-goto="audit" class="goto-btn p-2.5 rounded-xl bg-forest-50 hover:bg-forest-100 border border-forest-100 text-left">
+                <span class="text-xs font-bold text-forest-950 block">Audit &amp; Case</span>
+                <span class="text-[10px] text-forest-700">Gurugram Oct '26</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-section hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-forest-700">Monthly Consumption</span>
+            <div class="w-8 h-8 rounded-lg bg-forest-50 text-forest-700 flex items-center justify-center"><i data-lucide="activity" class="w-4 h-4"></i></div>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-kwh" class="text-2xl font-bold text-forest-950 tabular-nums">0.0 kWh</div>
+            <p id="kpi-kwh-sub" class="text-xs text-forest-600 mt-1">30-day calculated total</p>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-forest-700">Estimated Monthly Bill</span>
+            <div class="w-8 h-8 rounded-lg bg-forest-50 text-forest-700 flex items-center justify-center"><i data-lucide="indian-rupee" class="w-4 h-4"></i></div>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-bill" class="text-2xl font-bold text-forest-950 tabular-nums">₹0</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span class="text-xs text-forest-600">Tariff:</span>
+              <span class="text-xs font-semibold text-forest-800" id="kpi-tariff-display">₹6.50/kWh</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-forest-700">Appliances Tracked</span>
+            <div class="w-8 h-8 rounded-lg bg-forest-50 text-forest-700 flex items-center justify-center"><i data-lucide="plug-zap" class="w-4 h-4"></i></div>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-count" class="text-2xl font-bold text-forest-950 tabular-nums">0</div>
+            <p id="kpi-count-sub" class="text-xs text-forest-600 mt-1">0 total units</p>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-forest-700">Largest Consumer</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></div>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-largest-name" class="text-lg font-bold text-forest-950 truncate">—</div>
+            <p id="kpi-largest-sub" class="text-xs text-forest-600 mt-1 tabular-nums">0 kWh (0%)</p>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between bg-gradient-to-br from-blue-700 to-purple-700 text-white border-forest-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-forest-100">Est. Potential Savings</span>
+            <div class="w-8 h-8 rounded-lg bg-white/15 text-white flex items-center justify-center"><i data-lucide="leaf" class="w-4 h-4"></i></div>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-savings" class="text-2xl font-bold text-white tabular-nums">0 kWh</div>
+            <p id="kpi-savings-sub" class="text-xs text-forest-200 mt-1 tabular-nums">₹0/mo estimated</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Energy DNA -->
+      <div class="card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center shrink-0"><i data-lucide="dna" class="w-5 h-5"></i></div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-forest-600">Personalized Energy DNA</span>
+            <h2 id="dna-title" class="text-base font-bold text-forest-950">Balanced Household</h2>
+            <p id="dna-desc" class="text-xs text-forest-700"></p>
+          </div>
+        </div>
+        <button type="button" data-goto="assistant" class="goto-btn shrink-0 px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold hover:bg-forest-900">Ask AI About My DNA</button>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card-surface rounded-2xl p-5">
+          <h2 class="text-base font-bold text-forest-950 mb-1">Consumption Share by Appliance</h2>
+          <p class="text-xs text-forest-600 mb-3">Interactive percentage breakdown</p>
+          <div class="relative h-72"><canvas id="dashPieChart"></canvas></div>
+        </div>
+        <div class="card-surface rounded-2xl p-5">
+          <h2 class="text-base font-bold text-forest-950 mb-1">Monthly kWh Comparison</h2>
+          <p class="text-xs text-forest-600 mb-3">Side-by-side appliance demand</p>
+          <div class="relative h-72"><canvas id="dashBarChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Top 3 Leaderboard -->
+      <div class="card-surface rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-forest-950">Appliance Energy Leaderboard</h2>
+          <span id="top3-badge" class="text-xs font-bold text-forest-800 bg-forest-100 px-3 py-1 rounded-full tabular-nums">Top 3: 0%</span>
+        </div>
+        <div class="w-full h-3 bg-forest-50 rounded-full overflow-hidden border border-forest-100">
+          <div id="top3-progress" class="h-full bg-forest-700 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div id="dash-top-list" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: AI APPLIANCE ALTERNATIVE FINDER ==================== -->
+    <section id="view-aifinder" class="view-section hidden space-y-6">
+      <div class="card-surface rounded-2xl p-6 bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-700 text-white">
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-white/15 text-forest-100 mb-2">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI Appliance Alternative Finder</span>
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold">Compare Lower-Energy Appliances That Do the Same Job</h2>
+        <p class="text-xs sm:text-sm text-forest-100 mt-1">Select your current appliance, usage hours, and priority to see realistic alternatives and whether replacing is actually worth it.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 card-surface rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-bold text-forest-950">Your Current Appliance</h3>
+          <form id="ai-finder-form" class="space-y-3">
+            <div>
+              <label for="ai-appliance-select" class="block text-xs font-semibold text-forest-800 mb-1">Appliance Category</label>
+              <select id="ai-appliance-select" class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm bg-white">
+                <option value="ac">Air Conditioner (Non-Inverter / Older)</option>
+                <option value="fan">Ceiling Fan (Conventional Induction)</option>
+                <option value="bulb">Incandescent / Halogen Bulb</option>
+                <option value="geyser">Conventional Electric Geyser</option>
+                <option value="cooking">Electric Coil / Hotplate</option>
+                <option value="fridge">Older Non-Inverter Refrigerator</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="ai-current-watt" class="block text-xs font-semibold text-forest-800 mb-1">Wattage (optional)</label>
+                <input type="number" id="ai-current-watt" min="1" placeholder="Auto" class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="ai-hours" class="block text-xs font-semibold text-forest-800 mb-1">Hours / Day</label>
+                <input type="number" id="ai-hours" min="0.5" max="24" step="0.5" value="6" required class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="ai-budget" class="block text-xs font-semibold text-forest-800 mb-1">Budget ₹ (opt.)</label>
+                <input type="number" id="ai-budget" min="0" step="100" placeholder="Any" class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="ai-priority" class="block text-xs font-semibold text-forest-800 mb-1">Priority</label>
+                <select id="ai-priority" class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm bg-white">
+                  <option value="efficiency">Lower Electricity</option>
+                  <option value="price">Budget / Price</option>
+                  <option value="convenience">Convenience</option>
+                  <option value="performance">Performance</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-sm font-semibold">Analyze Alternatives</button>
+          </form>
+          <div class="pt-2 border-t border-forest-100">
+            <p class="text-xs font-semibold text-forest-700 mb-1.5">From your inventory:</p>
+            <div id="ai-inventory-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 space-y-5">
+          <div class="card-surface rounded-2xl p-5 border-l-4 border-l-forest-700 space-y-1.5">
+            <div class="flex justify-between items-center flex-wrap gap-2">
+              <span class="text-xs font-bold uppercase text-forest-700">Replacement Practicality Verdict</span>
+              <span id="ai-baseline-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800 border border-forest-200 tabular-nums">Baseline: —</span>
+            </div>
+            <h3 id="ai-verdict-title" class="text-base font-bold text-forest-950"></h3>
+            <p id="ai-verdict-desc" class="text-xs text-forest-700"></p>
+          </div>
+
+          <div class="card-surface rounded-2xl p-5">
+            <h3 class="text-sm font-bold text-forest-950 mb-3">Estimated Monthly kWh Comparison</h3>
+            <div class="relative h-60"><canvas id="aiCompareChart"></canvas></div>
+          </div>
+
+          <div id="ai-alternatives-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+          <div class="card-surface rounded-2xl p-5 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-forest-200 text-forest-700">
+                  <th class="py-2 pr-3">Option</th><th class="py-2 px-3">Est. Wattage</th><th class="py-2 px-3">Monthly kWh</th><th class="py-2 px-3">Est. Bill</th><th class="py-2 pl-3">Est. Savings</th>
+                </tr>
+              </thead>
+              <tbody id="ai-compare-tbody" class="divide-y divide-forest-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CALCULATOR ==================== -->
+    <section id="view-calculator" class="view-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 space-y-5">
+          <div class="card-surface rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 id="form-title" class="text-base font-bold text-forest-950">Add Appliance</h2>
+                <p class="text-xs text-forest-600">(Wattage × Qty × Daily Hours × 30) / 1000</p>
+              </div>
+              <button type="button" id="cancel-edit-btn" class="hidden text-xs font-semibold text-forest-700 underline">Cancel Edit</button>
+            </div>
+            <form id="appliance-form" class="space-y-3">
+              <input type="hidden" id="edit-appliance-id" value="" />
+              <input type="text" id="app-name" required placeholder="Appliance Name (e.g., Ceiling Fan)" class="w-full px-3.5 py-2.5 rounded-xl border border-forest-200 text-sm bg-white" />
+              <div class="grid grid-cols-3 gap-3">
+                <div><label for="app-qty" class="block text-xs font-semibold text-forest-800 mb-1">Qty</label><input type="number" id="app-qty" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" /></div>
+                <div><label for="app-watt" class="block text-xs font-semibold text-forest-800 mb-1">Watts</label><input type="number" id="app-watt" min="1" value="75" required class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" /></div>
+                <div><label for="app-hours" class="block text-xs font-semibold text-forest-800 mb-1">Hrs/Day</label><input type="number" id="app-hours" min="0.1" max="24" step="0.1" value="8" required class="w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" /></div>
+              </div>
+              <div class="rounded-xl bg-forest-50 border border-forest-100 p-3 flex justify-between text-xs">
+                <span class="font-medium text-forest-800">Monthly Output:</span>
+                <strong id="live-formula-output" class="text-forest-900 tabular-nums">18.00 kWh/mo</strong>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-sm font-semibold">
+                <span id="submit-appliance-label">Add Appliance</span>
+              </button>
+            </form>
+            <div class="pt-2 border-t border-forest-100">
+              <p class="text-xs font-semibold text-forest-700 mb-2">Quick Presets:</p>
+              <div class="flex flex-wrap gap-1.5" id="preset-chips"></div>
+            </div>
+          </div>
+
+          <div class="card-surface rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="tariff-input" class="text-xs font-semibold text-forest-800">Tariff (₹ / kWh)</label>
+              <input type="number" id="tariff-input" min="1" max="30" step="0.1" value="6.50" class="w-24 px-3 py-1.5 rounded-lg border border-forest-200 text-sm font-semibold text-right tabular-nums" />
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="load-starter-btn" class="flex-1 py-2 rounded-xl bg-forest-50 text-forest-800 border border-forest-200 text-xs font-semibold">Load Starter</button>
+              <button type="button" id="reset-personal-btn" class="flex-1 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-semibold">Reset All</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="card-surface rounded-2xl p-5">
+            <div class="flex justify-between items-center mb-3">
+              <h2 class="text-base font-bold text-forest-950">Your Appliance Inventory</h2>
+              <div class="text-right tabular-nums">
+                <span id="calc-total-kwh" class="text-base font-bold text-forest-900">0.0 kWh</span>
+                <span id="calc-total-bill" class="text-xs text-forest-600 block">₹0 / mo</span>
+              </div>
+            </div>
+            <div id="appliance-list-container" class="space-y-2.5"></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="card-surface rounded-2xl p-4"><h3 class="text-sm font-bold mb-2">Share (Pie)</h3><div class="relative h-60"><canvas id="calcPieChart"></canvas></div></div>
+            <div class="card-surface rounded-2xl p-4"><h3 class="text-sm font-bold mb-2">Comparison (Bar)</h3><div class="relative h-60"><canvas id="calcBarChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: WHAT-IF, DETECTIVE & BILL EXPLAINER ==================== -->
+    <section id="view-simulator" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-simtab="whatif" class="simtab-btn subtab-active px-4 py-2 rounded-xl text-xs font-semibold border border-forest-200">What-If Simulator</button>
+        <button type="button" data-simtab="detective" class="simtab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-forest-200 bg-white text-forest-800">AI Energy Detective</button>
+        <button type="button" data-simtab="billexplainer" class="simtab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-forest-200 bg-white text-forest-800">Bill Explainer</button>
+      </div>
+
+      <div id="simpanel-whatif" class="simpanel grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-3">
+          <h2 class="text-base font-bold text-forest-950">What-If Controls</h2>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-forest-50 border border-forest-100 text-xs cursor-pointer">
+            <input type="checkbox" id="wif-bldc" class="wif-control mt-0.5 accent-forest-700" checked />
+            <span><strong>Switch standard fans to 28W BLDC</strong></span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-forest-50 border border-forest-100 text-xs cursor-pointer">
+            <input type="checkbox" id="wif-ac25" class="wif-control mt-0.5 accent-forest-700" />
+            <span><strong>Set AC to 25°C &amp; clean filters</strong></span>
+          </label>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1"><span>AC Daily Hours Delta</span><span id="wif-ac-hours-val" class="tabular-nums">0 hrs</span></div>
+            <input type="range" id="wif-ac-delta" min="-4" max="4" step="0.5" value="0" class="wif-control w-full accent-forest-700" />
+          </div>
+          <div>
+            <label for="wif-ef-input" class="block text-xs font-semibold mb-1">Optional Grid Factor (kg CO₂/kWh)</label>
+            <input type="number" id="wif-ef-input" min="0" max="2" step="0.01" placeholder="Optional" class="wif-control w-full px-3 py-2 rounded-xl border border-forest-200 text-xs tabular-nums" />
+          </div>
+        </div>
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-3 gap-3 tabular-nums">
+            <div class="card-surface rounded-2xl p-4"><span class="text-xs text-forest-600">Before</span><div id="wif-before-kwh" class="text-xl font-bold">0 kWh</div><div id="wif-before-bill" class="text-xs text-forest-700">₹0</div></div>
+            <div class="card-surface rounded-2xl p-4 bg-forest-50"><span class="text-xs text-forest-700">After</span><div id="wif-after-kwh" class="text-xl font-bold text-forest-900">0 kWh</div><div id="wif-after-bill" class="text-xs text-forest-700">₹0</div></div>
+            <div class="card-surface rounded-2xl p-4 bg-forest-800 text-white"><span class="text-xs text-forest-200">Difference</span><div id="wif-diff-kwh" class="text-xl font-bold">0 kWh</div><div id="wif-diff-bill" class="text-xs text-forest-200">₹0</div><div id="wif-diff-co2" class="text-[10px] hidden"></div></div>
+          </div>
+          <div class="card-surface rounded-2xl p-4"><div class="relative h-60"><canvas id="wifBarChart"></canvas></div></div>
+        </div>
+      </div>
+
+      <div id="simpanel-detective" class="simpanel hidden card-surface rounded-2xl p-5 space-y-4">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <h2 class="text-base font-bold text-forest-950">AI Energy Detective</h2>
+          <button type="button" id="run-detective-btn" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold">Run Investigation</button>
+        </div>
+        <div id="detective-symptoms" class="flex flex-wrap gap-2">
+          <button type="button" data-symptom="highbill" class="symptom-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest-800 text-white">Unusually high bill</button>
+          <button type="button" data-symptom="cooling" class="symptom-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest-50 text-forest-800 border border-forest-200">Cooling costs dominating</button>
+          <button type="button" data-symptom="standby" class="symptom-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest-50 text-forest-800 border border-forest-200">Standby power check</button>
+        </div>
+        <div id="detective-output" class="space-y-2.5"></div>
+      </div>
+
+      <div id="simpanel-billexplainer" class="simpanel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-3">
+          <div class="flex justify-between"><h2 class="text-base font-bold">Bill Details</h2><button type="button" id="bill-load-gurugram" class="text-xs font-semibold text-forest-700 underline">Load Oct 2026</button></div>
+          <input type="number" id="bill-units" value="290" class="bill-input w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" placeholder="Units (kWh)" />
+          <input type="number" id="bill-energy-chg" value="1595" class="bill-input w-full px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" placeholder="Energy Charges ₹" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" id="bill-fixed-chg" value="180" class="bill-input px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" placeholder="Fixed ₹" />
+            <input type="number" id="bill-tax-chg" value="110" class="bill-input px-3 py-2 rounded-xl border border-forest-200 text-sm tabular-nums" placeholder="Tax ₹" />
+          </div>
+        </div>
+        <div class="lg:col-span-7 card-surface rounded-2xl p-5 space-y-3">
+          <div class="flex justify-between items-center"><h3 class="text-base font-bold">Plain-Language Breakdown</h3><span id="bill-total-badge" class="text-xs font-bold bg-forest-100 px-3 py-1 rounded-full tabular-nums">Total: ₹1,885</span></div>
+          <div id="bill-explainer-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: AUDIT & CASE STUDY ==================== -->
+    <section id="view-audit" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-audittab="report" class="audittab-btn subtab-active px-4 py-2 rounded-xl text-xs font-semibold border border-forest-200">Personalised Energy Audit</button>
+        <button type="button" data-audittab="casestudy" class="audittab-btn px-4 py-2 rounded-xl text-xs font-semibold border border-forest-200 bg-white text-forest-800">Gurugram Case Study (Oct 2026)</button>
+      </div>
+
+      <div id="auditpanel-report" class="auditpanel space-y-6">
+        <div class="card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span id="audit-scope-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-forest-100 text-forest-800">Personalised Energy Audit</span>
+            <h2 class="text-xl font-bold text-forest-950 mt-1">Household Energy Audit Report</h2>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button type="button" id="download-report-btn" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold">Download Report (.html)</button>
+            <button type="button" id="print-report-btn" class="px-4 py-2 rounded-xl bg-forest-50 text-forest-800 border border-forest-200 text-xs font-semibold">Print / PDF</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="card-surface rounded-2xl p-5 border-l-4 border-l-forest-700">
+            <span class="text-xs font-bold uppercase text-forest-700">Verified Actual Savings</span>
+            <div id="verified-savings-value" class="text-2xl font-bold text-forest-950 mt-1 tabular-nums"></div>
+            <p id="verified-savings-desc" class="text-xs text-forest-700 mt-1"></p>
+          </div>
+          <div class="card-surface rounded-2xl p-5 border-l-4 border-l-amber-500">
+            <span class="text-xs font-bold uppercase text-amber-800">Estimated Potential Savings</span>
+            <div id="estimated-savings-value" class="text-2xl font-bold text-forest-950 mt-1 tabular-nums"></div>
+            <p id="estimated-savings-desc" class="text-xs text-forest-700 mt-1"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card-surface rounded-2xl p-5 space-y-3"><h3 class="text-base font-bold">Highest-Consuming Appliances</h3><div id="audit-top-consumers" class="space-y-3"></div></div>
+          <div class="card-surface rounded-2xl p-5 space-y-3"><h3 class="text-base font-bold">Possible Electricity Wastage</h3><div id="audit-wastage-list" class="space-y-2.5"></div></div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-5 space-y-4">
+          <div class="flex justify-between items-center flex-wrap gap-2">
+            <h3 class="text-base font-bold">6 Energy Conservation Recommendations</h3>
+            <span id="rec-total-badge" class="text-xs font-semibold bg-forest-50 px-3 py-1 rounded-xl border border-forest-100 tabular-nums"></span>
+          </div>
+          <div id="recommendations-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+
+      <div id="auditpanel-casestudy" class="auditpanel hidden space-y-6">
+        <div class="card-surface rounded-2xl p-6 bg-gradient-to-br from-white to-forest-50/70 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-semibold px-3 py-1 rounded-full bg-forest-800 text-white">Sample Household Case Study</span>
+              <h2 class="text-2xl font-bold text-forest-950 mt-2">Gurugram 3 BHK — October 2026</h2>
+              <p class="text-xs sm:text-sm text-forest-700">Gurugram, India &bull; 6 members, 3 BHK &bull; 290 kWh &bull; ₹1,885 &bull; 12.1% YoY reduction &bull; Top 3 = 51.0%</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="apply-casestudy-btn" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold">Load on Dashboard</button>
+              <button type="button" id="switch-personal-btn" class="px-4 py-2 rounded-xl bg-white border border-forest-200 text-forest-800 text-xs font-semibold">Use Personal Data</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-1">
+            <strong>Verification Flag:</strong> Proposed savings are <strong>65 kWh</strong> and <strong>₹425</strong>. Against the 290 kWh / ₹1,885 baseline, these imply <strong>22.4%</strong> and <strong>22.5%</strong> reductions respectively—so the stated <strong>27%</strong> reduction is flagged for verification.
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl p-4 border border-forest-100"><h3 class="text-sm font-bold mb-2">Appliance Share</h3><div class="relative h-64"><canvas id="casePieChart"></canvas></div></div>
+            <div class="bg-white rounded-2xl p-4 border border-forest-100"><h3 class="text-sm font-bold mb-2">kWh Breakdown</h3><div class="relative h-64"><canvas id="caseBarChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: QUIZ, ACHIEVEMENTS & LEARN ==================== -->
+    <section id="view-learn" class="view-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 card-surface rounded-2xl p-5 space-y-4">
+          <div class="flex justify-between items-center">
+            <h2 class="text-lg font-bold text-forest-950">5-Level SDG 7 Energy Quiz</h2>
+            <span id="quiz-level-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-forest-800 text-white">Level 1</span>
+          </div>
+          <div id="quiz-container" class="space-y-3"></div>
+        </div>
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-3">
+          <div class="flex justify-between items-center"><h3 class="text-base font-bold">Achievements</h3><span id="badge-count-label" class="text-xs font-bold bg-forest-100 px-2.5 py-0.5 rounded-full"></span></div>
+          <div id="achievements-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="card-surface rounded-2xl p-5"><h3 class="text-sm font-bold mb-1">Wattage (W)</h3><p class="text-xs text-forest-700">Rate of power draw at any instant (e.g., 75W fan vs 28W BLDC fan).</p></div>
+        <div class="card-surface rounded-2xl p-5"><h3 class="text-sm font-bold mb-1">Kilowatt-hour (kWh)</h3><p class="text-xs text-forest-700">1,000 Watts running for 1 hour = 1 unit billed by your utility.</p></div>
+        <div class="card-surface rounded-2xl p-5"><h3 class="text-sm font-bold mb-1">Energy Efficiency (SDG 7)</h3><p class="text-xs text-forest-700">Delivering the same cooling or lighting with less electricity.</p></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Quick Ask AI Button (shown when not on AI Assistant tab) -->
+  <button type="button" id="floating-ai-btn" class="hidden fixed bottom-20 lg:bottom-6 right-4 z-40 px-4 py-2.5 rounded-full bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold shadow-xl flex items-center gap-2">
+    <i data-lucide="bot" class="w-4 h-4"></i>
+    <span>Ask WattWise AI</span>
+  </button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-forest-100 px-1 py-1.5 flex items-center justify-around shadow-lg">
+    <button type="button" data-view="assistant" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-1 py-1 text-[10px] font-medium text-forest-600"><i data-lucide="bot" class="w-4 h-4"></i><span>AI Chat</span></button>
+    <button type="button" data-view="dashboard" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-1 py-1 text-[10px] font-medium text-forest-600"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Home</span></button>
+    <button type="button" data-view="aifinder" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-1 py-1 text-[10px] font-medium text-forest-600"><i data-lucide="sparkles" class="w-4 h-4"></i><span>Finder</span></button>
+    <button type="button" data-view="calculator" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-1 py-1 text-[10px] font-medium text-forest-600"><i data-lucide="calculator" class="w-4 h-4"></i><span>Calc</span></button>
+    <button type="button" data-view="simulator" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-1 py-1 text-[10px] font-medium text-forest-600"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>What-If</span></button>
+    <button type="button" data-view="audit" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-1 py-1 text-[10px] font-medium text-forest-600"><i data-lucide="clipboard-check" class="w-4 h-4"></i><span>Audit</span></button>
+  </nav>
+
+  <!-- Toast & Confirm Modal -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 left-4 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-forest-950 text-white text-xs font-semibold shadow-xl">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-forest-300"></i><span id="toast-msg">Updated</span>
+  </div>
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 border border-forest-200 shadow-2xl">
+      <h3 class="text-sm font-bold text-forest-950">Reset All Appliances?</h3>
+      <p class="text-xs text-forest-700">This will clear your personal appliance list.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="modal-cancel-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest-50 text-forest-800">Cancel</button>
+        <button type="button" id="modal-confirm-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600 text-white">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESET_APPLIANCES = [
+      { name: 'Ceiling Fan (Standard)', qty: 3, watt: 75, hours: 10 },
+      { name: 'BLDC Ceiling Fan', qty: 3, watt: 28, hours: 10 },
+      { name: 'Split AC (1.5 Ton)', qty: 1, watt: 1500, hours: 4 },
+      { name: 'Refrigerator', qty: 1, watt: 180, hours: 10 },
+      { name: 'LED Bulb', qty: 6, watt: 9, hours: 6 },
+      { name: 'Water Heater (Geyser)', qty: 1, watt: 2000, hours: 0.5 }
+    ];
+
+    const STARTER_PERSONAL_APPLIANCES = [
+      { id: 'p1', name: 'Ceiling Fan', qty: 3, watt: 75, hours: 10 },
+      { id: 'p2', name: 'Split Air Conditioner', qty: 1, watt: 1500, hours: 3 },
+      { id: 'p3', name: 'Refrigerator', qty: 1, watt: 180, hours: 10 },
+      { id: 'p4', name: 'LED Lights', qty: 6, watt: 9, hours: 6 },
+      { id: 'p5', name: 'Television & Wi-Fi Router', qty: 1, watt: 115, hours: 5 }
+    ];
+
+    const CASE_STUDY = {
+      totalKwh: 290, totalBill: 1885, tariff: 6.50,
+      proposedSavingsKwh: 65, proposedSavingsBill: 425,
+      categories: [
+        { name: 'Ceiling Fans', pct: 22.7, kwh: 65.83 },
+        { name: 'Air Conditioner', pct: 15.1, kwh: 43.79 },
+        { name: 'Refrigerator', pct: 13.2, kwh: 38.28 },
+        { name: 'Other Appliances', pct: 49.0, kwh: 142.10 }
+      ]
+    };
+
+    const RECOMMENDATIONS = [
+      { id: 'bldc', title: 'BLDC Fan Replacement', category: 'Cooling', icon: 'fan', description: 'Replace 75W induction fans with 28W BLDC fans for ~60% lower fan power.', estimateRule: (apps, t) => { const f = apps.filter(a => a.name.toLowerCase().includes('fan') && !a.name.toLowerCase().includes('bldc')).reduce((s, a) => s + calcKwh(a), 0); return f > 0 ? f * 0.6 : t * 0.12; }, caseStudyEstKwh: 39.5 },
+      { id: 'ac25', title: 'AC Temperature Setting at 25°C', category: 'Cooling', icon: 'thermometer', description: 'Set thermostat to 25°C instead of 18–20°C to reduce compressor runtime.', estimateRule: (apps) => apps.filter(a => a.name.toLowerCase().includes('ac') || a.name.toLowerCase().includes('air conditioner')).reduce((s, a) => s + calcKwh(a), 0) * 0.18, caseStudyEstKwh: 7.9 },
+      { id: 'acfilter', title: 'Regular AC Filter Cleaning', category: 'Maintenance', icon: 'wind', description: 'Clean indoor AC dust filters every 2–4 weeks for smooth airflow.', estimateRule: (apps) => apps.filter(a => a.name.toLowerCase().includes('ac') || a.name.toLowerCase().includes('air conditioner')).reduce((s, a) => s + calcKwh(a), 0) * 0.08, caseStudyEstKwh: 3.5 },
+      { id: 'standby', title: 'Switching Off Standby Devices', category: 'Phantom Load', icon: 'power-off', description: 'Switch off TVs, routers, and chargers at the wall when idle.', estimateRule: (_a, t) => t * 0.05, caseStudyEstKwh: 14.5 },
+      { id: 'solarwater', title: 'Solar Water Heaters', category: 'Thermal', icon: 'sun', description: 'Shift water heating from 2,000W electric geysers to solar thermal.', estimateRule: (apps) => apps.filter(a => a.name.toLowerCase().includes('geyser') || a.name.toLowerCase().includes('heater')).reduce((s, a) => s + calcKwh(a), 0) * 0.75, caseStudyEstKwh: 18.0 },
+      { id: 'rooftopsolar', title: 'Rooftop Solar Installations', category: 'SDG 7', icon: 'panels-top-left', description: 'Install grid-connected rooftop solar PV to offset daytime demand.', estimateRule: (_a, t) => t * 0.35, caseStudyEstKwh: 101.5 }
+    ];
+
+    const ALTERNATIVES_DB = {
+      ac: { label: 'Air Conditioner (Non-Inverter / Older)', typicalWatt: 1500, keepAdvice: 'If your AC cools well and runs under 3–4 hrs/day, keeping it at 25°C with clean filters is usually cheaper and greener than buying a new unit.', alternatives: [
+        { name: 'BLDC Ceiling Fan (Mild Weather)', estWatt: 28, tier: 'budget', why: 'Comfortable airflow during moderate weather without compressor draw.', pros: ['Very low running cost', 'Affordable'], cons: ['Does not cool room air'] },
+        { name: 'Evaporative Air Cooler', estWatt: 180, tier: 'efficiency', why: 'Water evaporation cuts cooling electricity ~85–90% in dry climates.', pros: ['Much lower wattage', 'Fresh air'], cons: ['Ineffective in humid monsoon'] },
+        { name: '5-Star Inverter Split AC', estWatt: 1050, tier: 'performance', why: 'Variable-speed compressor reduces part-load draw when upgrading.', pros: ['Full cooling & dehumidification'], cons: ['High upfront cost'] }
+      ]},
+      fan: { label: 'Conventional Ceiling Fan', typicalWatt: 75, keepAdvice: 'Upgrade high-usage fans (8+ hrs/day) first; lightly used fans have slow payback.', alternatives: [
+        { name: 'BLDC Ceiling Fan (28W)', estWatt: 28, tier: 'efficiency', why: 'Brushless DC motor delivers comparable airflow at ~60% lower wattage.', pros: ['~60% lower energy', 'Remote & timer'], cons: ['Higher upfront price'] },
+        { name: 'BLDC Pedestal Fan', estWatt: 25, tier: 'budget', why: 'Directs airflow right at your desk or bed.', pros: ['Portable', 'Low wattage'], cons: ['Narrower coverage'] },
+        { name: 'Cross-Ventilation (Night)', estWatt: 0, tier: 'convenience', why: 'Natural airflow during cooler hours.', pros: ['Zero electricity'], cons: ['Depends on outdoor weather'] }
+      ]},
+      bulb: { label: 'Incandescent / Halogen Bulb', typicalWatt: 60, keepAdvice: 'Swapping high-use incandescent bulbs to LEDs is almost always worthwhile.', alternatives: [
+        { name: '9W Standard LED Bulb', estWatt: 9, tier: 'budget', why: 'Comparable brightness (~800 lumens) at ~85% less power.', pros: ['Low cost', 'Long lifespan'], cons: ['Check lumen rating'] },
+        { name: 'LED Batten (18W)', estWatt: 18, tier: 'efficiency', why: 'Even illumination for study rooms.', pros: ['Uniform light'], cons: ['Fixed mount'] },
+        { name: 'LED Desk Lamp (6W)', estWatt: 6, tier: 'convenience', why: 'Lights only your desk.', pros: ['Lowest draw'], cons: ['Small area'] }
+      ]},
+      geyser: { label: 'Conventional Electric Geyser', typicalWatt: 2000, keepAdvice: 'Lowering thermostat to 50–55°C and running 15 mins before use saves power without new hardware.', alternatives: [
+        { name: '5-Star Storage Geyser', estWatt: 1800, tier: 'budget', why: 'Better insulation reduces standby heat loss.', pros: ['Lower heat loss'], cons: ['Still resistive heating'] },
+        { name: 'Solar Thermal Water Heater', estWatt: 250, tier: 'efficiency', why: 'Uses rooftop sunlight to heat water directly.', pros: ['Huge electricity cut', 'UN SDG 7 clean energy'], cons: ['Needs sunny roof'] },
+        { name: 'Heat-Pump Water Heater', estWatt: 650, tier: 'performance', why: 'Moves ambient air heat into water.', pros: ['2–3x less electricity'], cons: ['High upfront cost'] }
+      ]},
+      cooking: { label: 'Electric Coil / Hotplate', typicalWatt: 1800, keepAdvice: 'Cover pots with lids and use pressure cookers to cut cooking time.', alternatives: [
+        { name: 'Induction Cooktop', estWatt: 1400, tier: 'efficiency', why: 'Heats magnetic cookware directly.', pros: ['Faster boiling'], cons: ['Needs magnetic pots'] },
+        { name: 'Electric Pressure Cooker', estWatt: 900, tier: 'convenience', why: 'Sealed steam cooks faster.', pros: ['Auto shut-off'], cons: ['One-pot meals'] },
+        { name: 'Ceramic Cooktop', estWatt: 1500, tier: 'budget', why: 'Works with any flat-bottom pot.', pros: ['Uses existing pots'], cons: ['Less efficient than induction'] }
+      ]},
+      fridge: { label: 'Older Non-Inverter Refrigerator', typicalWatt: 220, keepAdvice: 'Never discard a working fridge early—clean coils and check door gaskets first.', alternatives: [
+        { name: '5-Star Inverter Refrigerator', estWatt: 130, tier: 'efficiency', why: 'Variable-speed compressor avoids heavy surge cycles.', pros: ['Lower continuous draw'], cons: ['High upfront cost'] },
+        { name: 'Right-Sized Single Door', estWatt: 100, tier: 'budget', why: 'Avoids cooling empty space.', pros: ['Lower purchase & running cost'], cons: ['Smaller freezer'] },
+        { name: 'Convertible Inverter Fridge', estWatt: 145, tier: 'performance', why: 'Converts freezer to fridge when needed.', pros: ['Flexible storage'], cons: ['Higher price'] }
+      ]}
+    };
+
+    const QUIZ_QUESTIONS = [
+      { q: 'Which formula calculates monthly kWh?', options: ['(Wattage × Quantity × Daily Hours × 30) / 1000', '(Wattage + Hours) × 30', '(Voltage × 30) / Wattage', '(Wattage × 1000) / Hours'], answer: 0, explain: 'Dividing Watt-hours by 1,000 converts to kWh, multiplied by 30 days.' },
+      { q: 'In the Gurugram case study (290 kWh), what % did the top 3 consumers use?', options: ['27.0%', '51.0%', '12.1%', '75.0%'], answer: 1, explain: '22.7% + 15.1% + 13.2% = 51.0%.' },
+      { q: 'Why avoid blindly replacing working appliances?', options: ['New ones never save power', 'Optimizing a working unit can be cheaper and avoids e-waste', 'Tariffs are zero', 'Wattage does not matter'], answer: 1, explain: 'Habit & maintenance fixes often beat early replacement.' },
+      { q: 'How much less power does a 28W BLDC fan use vs a 75W fan?', options: ['About 60% less', '10% more', 'Same', '5% less'], answer: 0, explain: '75W down to 28W is ~62.7% lower draw.' },
+      { q: 'Which UN SDG covers Affordable and Clean Energy?', options: ['SDG 3', 'SDG 7', 'SDG 11', 'SDG 13'], answer: 1, explain: 'UN SDG 7 is Affordable and Clean Energy.' }
+    ];
+
+    const ACHIEVEMENTS_DEF = [
+      { id: 'first_spark', title: 'First Spark', desc: 'Complete an appliance calculation', icon: 'zap', xp: 50 },
+      { id: 'energy_detective', title: 'Energy Detective', desc: 'Run AI Energy Detective', icon: 'search', xp: 75 },
+      { id: 'smart_switch', title: 'Smart Switch', desc: 'Explore AI Appliance Alternatives', icon: 'sparkles', xp: 100 },
+      { id: 'eco_explorer', title: 'Eco Explorer', desc: 'Answer a quiz question right', icon: 'globe', xp: 75 },
+      { id: 'wattwise_master', title: 'WattWise Master', desc: 'Score 4+ on Quiz & unlock 4 badges', icon: 'trophy', xp: 150 }
+    ];
+
+    const CHART_COLORS = ['#4338CA', '#6D28D9', '#3B82F6', '#8B5CF6', '#60A5FA', '#C7C2FC', '#2563EB'];
+
+    let state = {
+      activeView: 'assistant',
+      mode: 'personal',
+      tariff: 6.50,
+      appliances: [...STARTER_PERSONAL_APPLIANCES],
+      selectedRecs: ['bldc', 'ac25', 'standby'],
+      unlockedBadges: ['first_spark'],
+      quizIdx: 0, quizScore: 0, quizAnswered: false,
+      lastDetectiveSymptom: 'highbill'
+    };
+
+    const charts = {};
+    let chatSeq = 0;
+
+    function calcKwh(a) { return ((Number(a.watt) || 0) * (Number(a.qty) || 0) * (Number(a.hours) || 0) * 30) / 1000; }
+    function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function saveState() { try { localStorage.setItem('wattwise_unified_v1', JSON.stringify({ mode: state.mode, tariff: state.tariff, appliances: state.appliances, selectedRecs: state.selectedRecs, unlockedBadges: state.unlockedBadges })); } catch (e) {} }
+    function loadState() {
+      try {
+        const p = JSON.parse(localStorage.getItem('wattwise_unified_v1') || 'null');
+        if (!p) return;
+        if (Array.isArray(p.appliances)) state.appliances = p.appliances;
+        if (typeof p.tariff === 'number' && p.tariff > 0) state.tariff = p.tariff;
+        if (p.mode === 'personal' || p.mode === 'casestudy') state.mode = p.mode;
+        if (Array.isArray(p.selectedRecs)) state.selectedRecs = p.selectedRecs;
+        if (Array.isArray(p.unlockedBadges)) state.unlockedBadges = p.unlockedBadges;
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden'); t.classList.add('flex');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2400);
+    }
+
+    function unlockBadge(id) {
+      if (!state.unlockedBadges.includes(id)) {
+        state.unlockedBadges.push(id);
+        const def = ACHIEVEMENTS_DEF.find(b => b.id === id);
+        if (def) showToast(`Badge Unlocked: ${def.title} (+${def.xp} XP)`);
+      }
+      if (state.unlockedBadges.length >= 4 && state.quizScore >= 4 && !state.unlockedBadges.includes('wattwise_master')) state.unlockedBadges.push('wattwise_master');
+      saveState();
+      const xp = state.unlockedBadges.reduce((s, bid) => s + ((ACHIEVEMENTS_DEF.find(x => x.id === bid) || {}).xp || 0), 0);
+      document.getElementById('header-xp-label').textContent = `${xp} XP`;
+    }
+
+    function getActiveMetrics() {
+      if (state.mode === 'casestudy') {
+        const items = CASE_STUDY.categories.map((c, idx) => ({ id: 'cs-' + idx, name: c.name, kwh: c.kwh, pct: c.pct, cost: c.kwh * 6.5 }));
+        return { isCaseStudy: true, totalKwh: 290, totalBill: 1885, tariff: 6.5, applianceTypes: 4, totalUnits: '3 BHK (6 members)', items, largest: items[0], top3Pct: 51.0, estSavingsKwh: 65, estSavingsBill: 425 };
+      }
+      const raw = state.appliances.map(a => { const kwh = calcKwh(a); return { ...a, kwh, cost: kwh * state.tariff }; });
+      const totalKwh = raw.reduce((s, i) => s + i.kwh, 0);
+      const items = raw.map(i => ({ ...i, pct: totalKwh > 0 ? (i.kwh / totalKwh) * 100 : 0 })).sort((a, b) => b.kwh - a.kwh);
+      let estSavingsKwh = 0;
+      if (totalKwh > 0) { RECOMMENDATIONS.forEach(r => { if (state.selectedRecs.includes(r.id)) estSavingsKwh += r.estimateRule(state.appliances, totalKwh); }); estSavingsKwh = Math.min(estSavingsKwh, totalKwh * 0.75); }
+      return { isCaseStudy: false, totalKwh, totalBill: totalKwh * state.tariff, tariff: state.tariff, applianceTypes: items.length, totalUnits: `${raw.reduce((s, i) => s + (Number(i.qty) || 0), 0)} units`, items, largest: items[0] || null, top3Pct: items.slice(0, 3).reduce((s, i) => s + i.pct, 0), estSavingsKwh, estSavingsBill: estSavingsKwh * state.tariff };
+    }
+
+    // ---------- Chat AI Assistant ----------
+    function appendChatMessage(role, htmlContent, chartConfig = null) {
+      const wrap = document.getElementById('chat-messages');
+      const cid = 'chat-c-' + (++chatSeq);
+      const div = document.createElement('div');
+      div.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+      if (role === 'user') {
+        div.innerHTML = `<div class="max-w-lg rounded-2xl rounded-br-sm bg-forest-800 text-white px-4 py-2.5 text-xs sm:text-sm shadow-sm">${escapeHtml(htmlContent)}</div>`;
+      } else {
+        div.innerHTML = `
+          <div class="max-w-2xl w-full flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-forest-800 text-white flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></div>
+            <div class="flex-1 min-w-0 bg-white border border-forest-200 rounded-2xl rounded-tl-sm p-3.5 shadow-sm space-y-2.5">
+              <div class="text-xs sm:text-sm text-forest-950 leading-relaxed space-y-2">${htmlContent}</div>
+              ${chartConfig ? `<div class="relative h-52"><canvas id="${cid}"></canvas></div>` : ''}
+            </div>
+          </div>`;
+      }
+      wrap.appendChild(div);
+      if (chartConfig) new Chart(document.getElementById(cid), chartConfig);
+      if (window.lucide) lucide.createIcons();
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    function handleAiChatQuery(raw) {
+      const text = raw.trim();
+      if (!text) return;
+      appendChatMessage('user', text);
+      const q = text.toLowerCase();
+
+      const wattM = q.match(/(\d+)\s*w\b/);
+      const hourM = q.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/);
+      if ((q.includes('add') || q.includes('calculate') || q.includes('have')) && wattM && hourM) {
+        const w = Number(wattM[1]), h = Math.min(24, Number(hourM[1]));
+        const qtyM = q.match(/\b(\d+)\s+(?:[a-z]+\s+){0,2}?(?:fan|ac|bulb|light|geyser|heater|fridge|tv)/);
+        const qty = qtyM ? Number(qtyM[1]) : 1;
+        let name = 'Custom Appliance';
+        if (q.includes('fan')) name = 'Ceiling Fan';
+        else if (q.includes('ac')) name = 'Air Conditioner';
+        else if (q.includes('geyser') || q.includes('heater')) name = 'Water Heater';
+        else if (q.includes('bulb') || q.includes('led')) name = 'LED Lighting';
+        const item = { id: 'p-' + Date.now(), name, qty, watt: w, hours: h };
+        state.appliances.push(item);
+        state.mode = 'personal';
+        saveState(); renderAll(); unlockBadge('first_spark');
+        const kwh = calcKwh(item);
+        appendChatMessage('ai', `<p>Added <strong>${name} (×${qty})</strong> to your home: (${w}W × ${qty} × ${h}h × 30) ÷ 1,000 = <strong>${kwh.toFixed(2)} kWh/mo</strong> (₹${Math.round(kwh * state.tariff)}).</p>`);
+        return;
+      }
+
+      if (q.includes('alternative') || q.includes('replace') || q.includes('bldc') || q.includes('geyser') || q.includes('bulb') || q.includes('ac')) {
+        let cat = 'ac';
+        if (q.includes('fan') || q.includes('bldc')) cat = 'fan';
+        else if (q.includes('bulb') || q.includes('led')) cat = 'bulb';
+        else if (q.includes('geyser') || q.includes('heater')) cat = 'geyser';
+        else if (q.includes('fridge')) cat = 'fridge';
+        const spec = ALTERNATIVES_DB[cat];
+        const hrs = 5, baseKwh = (spec.typicalWatt * hrs * 30) / 1000;
+        const cards = spec.alternatives.map(a => {
+          const ak = (a.estWatt * hrs * 30) / 1000;
+          return `<div class="p-2.5 rounded-xl bg-forest-50 border border-forest-100 text-xs"><strong>${a.name}</strong> (~${a.estWatt}W est.) &rarr; <strong>${ak.toFixed(1)} kWh/mo</strong> (saves ~${Math.max(0, baseKwh - ak).toFixed(1)} kWh)<div class="text-forest-700 mt-0.5">${a.why}</div></div>`;
+        }).join('');
+        unlockBadge('smart_switch');
+        appendChatMessage('ai', `<p><strong>AI Alternatives for ${spec.label}</strong> (at ${hrs} hrs/day):</p><div class="space-y-2">${cards}</div><div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950"><strong>Worth Replacing?</strong> ${spec.keepAdvice}</div>`, {
+          type: 'bar',
+          data: { labels: ['Current', ...spec.alternatives.map(a => a.name.split('(')[0].trim())], datasets: [{ data: [baseKwh, ...spec.alternatives.map(a => (a.estWatt * hrs * 30) / 1000)], backgroundColor: ['#94A3B8', '#4338CA', '#6D28D9', '#8B5CF6'], borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+        return;
+      }
+
+      if (q.includes('gurugram') || q.includes('case study') || q.includes('290')) {
+        appendChatMessage('ai', `<p><strong>Gurugram 3 BHK Case Study (Oct 2026):</strong> 290 kWh, ₹1,885, 12.1% verified YoY reduction. Top 3 consumers = 51.0% (Fans 22.7%, AC 15.1%, Fridge 13.2%). Proposed 65 kWh / ₹425 savings imply 22.4% / 22.5%—the stated 27% is flagged for verification.</p>`);
+        return;
+      }
+
+      if (q.includes('what if') || q.includes('what-if') || q.includes('simulat')) {
+        const { totalKwh } = getActiveMetrics();
+        let after = 0;
+        state.appliances.forEach(a => {
+          let w = a.watt; if (a.name.toLowerCase().includes('fan') && w >= 60) w = 28; if (a.name.toLowerCase().includes('ac')) w *= 0.8;
+          after += (w * a.qty * a.hours * 30) / 1000;
+        });
+        appendChatMessage('ai', `<p><strong>What-If (BLDC Fans + AC at 25°C):</strong> Drops from <strong>${totalKwh.toFixed(1)} kWh</strong> to <strong>${after.toFixed(1)} kWh</strong> (saves <strong>${Math.max(0, totalKwh - after).toFixed(1)} kWh/mo</strong>, ~₹${Math.round(Math.max(0, totalKwh - after) * state.tariff)}).</p>`);
+        return;
+      }
+
+      const m = getActiveMetrics();
+      if (!m.items.length) { appendChatMessage('ai', `<p>No appliances entered yet. Add some in the <strong>Calculator</strong> tab or type <em>"Add 3 ceiling fans 75W 10 hrs"</em>.</p>`); return; }
+      appendChatMessage('ai', `<p><strong>Home Audit Summary:</strong> Total <strong>${m.totalKwh.toFixed(1)} kWh/mo</strong> (Est. ₹${Math.round(m.totalBill)}). Highest consumer: <strong>${escapeHtml(m.largest.name)}</strong> (${m.largest.kwh.toFixed(1)} kWh, ${m.largest.pct.toFixed(1)}%). Ask for alternatives for any appliance or open <strong>Dashboard</strong> / <strong>AI Finder</strong> for full charts.</p>`, {
+        type: 'bar',
+        data: { labels: m.items.map(i => i.name), datasets: [{ data: m.items.map(i => Number(i.kwh.toFixed(1))), backgroundColor: '#6D28D9', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    // ---------- Chart Helpers ----------
+    function renderPie(id, key, labels, values) {
+      const ctx = document.getElementById(id); if (!ctx) return;
+      if (charts[key]) charts[key].destroy();
+      const ok = values.some(v => v > 0);
+      charts[key] = new Chart(ctx, { type: 'doughnut', data: { labels: ok ? labels : ['No Data'], datasets: [{ data: ok ? values : [1], backgroundColor: ok ? CHART_COLORS : ['#EDE9FE'], borderWidth: 2, borderColor: '#fff' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } } });
+    }
+
+    function renderBar(id, key, labels, values, colors) {
+      const ctx = document.getElementById(id); if (!ctx) return;
+      if (charts[key]) charts[key].destroy();
+      charts[key] = new Chart(ctx, { type: 'bar', data: { labels: labels.length ? labels : ['No Data'], datasets: [{ data: values.length ? values : [0], backgroundColor: colors || '#6D28D9', borderRadius: 8, maxBarThickness: 42 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+    }
+
+    function switchView(v) {
+      state.activeView = v;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + v));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const a = b.dataset.view === v;
+        b.classList.toggle('nav-pill-active', a); b.classList.toggle('text-forest-700', !a);
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+        const a = b.dataset.view === v;
+        b.classList.toggle('mobile-nav-active', a); b.classList.toggle('font-bold', a);
+      });
+      document.getElementById('floating-ai-btn').classList.toggle('hidden', v === 'assistant');
+      renderAll();
+    }
+
+    function renderAll() {
+      const m = getActiveMetrics();
+      const isCS = m.isCaseStudy;
+
+      // Mode Banner
+      document.getElementById('mode-toggle-label').textContent = isCS ? 'Case Study' : 'Personal';
+      document.getElementById('mode-banner-title').textContent = isCS ? 'Sample Household Case Study (Gurugram, Oct 2026)' : 'Personal Energy Audit Mode';
+      document.getElementById('banner-action-btn').textContent = isCS ? 'Enter Personal Data' : 'View Gurugram Case Study';
+
+      // AI Snapshot Sidebar
+      document.getElementById('ai-side-kwh').textContent = `${m.totalKwh.toFixed(1)} kWh`;
+      document.getElementById('ai-side-bill').textContent = `₹${Math.round(m.totalBill).toLocaleString('en-IN')}`;
+      document.getElementById('ai-side-top').textContent = m.largest ? `${m.largest.name} (${m.largest.pct.toFixed(1)}%)` : 'None yet';
+
+      // Dashboard
+      document.getElementById('kpi-kwh').textContent = `${m.totalKwh.toFixed(1)} kWh`;
+      document.getElementById('kpi-bill').textContent = `₹${Math.round(m.totalBill).toLocaleString('en-IN')}`;
+      document.getElementById('kpi-tariff-display').textContent = `₹${m.tariff.toFixed(2)}/kWh`;
+      document.getElementById('kpi-count').textContent = isCS ? '4 Categories' : String(m.applianceTypes);
+      document.getElementById('kpi-count-sub').textContent = String(m.totalUnits);
+      document.getElementById('kpi-largest-name').textContent = m.largest ? m.largest.name : 'None';
+      document.getElementById('kpi-largest-sub').textContent = m.largest ? `${m.largest.kwh.toFixed(1)} kWh (${m.largest.pct.toFixed(1)}%)` : '—';
+      document.getElementById('kpi-savings').textContent = `${m.estSavingsKwh.toFixed(1)} kWh`;
+      document.getElementById('kpi-savings-sub').textContent = `₹${Math.round(m.estSavingsBill)}/mo est.`;
+      document.getElementById('dna-title').textContent = !m.largest ? 'Starter Profile' : (m.largest.name.toLowerCase().includes('ac') || m.largest.name.toLowerCase().includes('fan')) ? 'Cooling-Focused Household' : 'Energy Optimizer';
+      document.getElementById('dna-desc').textContent = m.largest ? `${m.largest.name} leads your usage at ${m.largest.pct.toFixed(1)}%.` : 'Add appliances to view your Energy DNA.';
+      document.getElementById('top3-badge').textContent = `Top 3: ${m.top3Pct.toFixed(1)}%`;
+      document.getElementById('top3-progress').style.width = `${Math.min(100, m.top3Pct)}%`;
+      document.getElementById('dash-top-list').innerHTML = m.items.slice(0, 3).map((i, idx) => `<div class="rounded-xl bg-forest-50 p-3 border border-forest-100"><div class="flex justify-between text-xs"><span>#${idx + 1}</span><strong>${i.pct.toFixed(1)}%</strong></div><div class="font-bold text-sm truncate mt-1">${escapeHtml(i.name)}</div><div class="text-xs text-forest-700 tabular-nums">${i.kwh.toFixed(1)} kWh &bull; ₹${Math.round(i.cost)}</div></div>`).join('');
+      renderPie('dashPieChart', 'dashPie', m.items.map(i => i.name), m.items.map(i => Number(i.kwh.toFixed(2))));
+      renderBar('dashBarChart', 'dashBar', m.items.map(i => i.name), m.items.map(i => Number(i.kwh.toFixed(2))));
+
+      // Calculator
+      const personal = state.appliances.map(a => ({ ...a, kwh: calcKwh(a), cost: calcKwh(a) * state.tariff }));
+      const pKwh = personal.reduce((s, i) => s + i.kwh, 0);
+      document.getElementById('calc-total-kwh').textContent = `${pKwh.toFixed(1)} kWh`;
+      document.getElementById('calc-total-bill').textContent = `₹${Math.round(pKwh * state.tariff)} / mo`;
+      document.getElementById('appliance-list-container').innerHTML = personal.map(item => `
+        <div class="rounded-xl border border-forest-100 bg-forest-50/40 p-3 flex justify-between items-center gap-2">
+          <div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(item.name)} (×${item.qty})</div><div class="text-xs text-forest-700 tabular-nums">${item.watt}W × ${item.hours}h → <strong>${item.kwh.toFixed(1)} kWh</strong> (₹${Math.round(item.cost)})</div></div>
+          <div class="flex gap-1.5 shrink-0">
+            <button type="button" data-edit-id="${item.id}" class="edit-app-btn px-2.5 py-1 rounded-lg bg-white border border-forest-200 text-xs font-semibold">Edit</button>
+            <button type="button" data-del-id="${item.id}" class="del-app-btn px-2.5 py-1 rounded-lg bg-white border border-red-200 text-xs font-semibold text-red-700">Del</button>
+          </div>
+        </div>
+      `).join('') || `<p class="text-xs text-forest-600 text-center py-6">No appliances added yet.</p>`;
+      renderPie('calcPieChart', 'calcPie', personal.map(i => i.name), personal.map(i => Number(i.kwh.toFixed(2))));
+      renderBar('calcBarChart', 'calcBar', personal.map(i => i.name), personal.map(i => Number(i.kwh.toFixed(2))));
+
+      // AI Finder
+      document.getElementById('ai-inventory-chips').innerHTML = state.appliances.slice(0, 5).map(a => `<button type="button" data-inv-name="${escapeHtml(a.name)}" data-inv-w="${a.watt}" data-inv-h="${a.hours}" class="ai-inv-chip px-2 py-1 rounded-lg bg-forest-50 border border-forest-200 text-[11px] font-medium">${escapeHtml(a.name)}</button>`).join('');
+      runAiFinder(false);
+
+      // Simulator & Bill Explainer
+      renderSimulator();
+      renderBillExplainer();
+
+      // Audit & Case Study
+      document.getElementById('verified-savings-value').textContent = isCS ? '12.1% YoY Reduction' : 'Not Yet Verified';
+      document.getElementById('verified-savings-desc').textContent = isCS ? 'Gurugram 3 BHK metered Oct 2026 baseline (290 kWh, ₹1,885).' : 'Compare two consecutive metered bills to verify actual savings.';
+      document.getElementById('estimated-savings-value').textContent = `${m.estSavingsKwh.toFixed(1)} kWh (₹${Math.round(m.estSavingsBill)})`;
+      document.getElementById('estimated-savings-desc').textContent = isCS ? 'Proposed savings (22.4% / 22.5% vs 290 kWh / ₹1,885; 27% flagged).' : 'Projected savings from selected measures below.';
+      document.getElementById('audit-top-consumers').innerHTML = m.items.slice(0, 5).map(i => `<div class="space-y-1"><div class="flex justify-between text-xs font-semibold"><span>${escapeHtml(i.name)}</span><span class="tabular-nums">${i.kwh.toFixed(1)} kWh (${i.pct.toFixed(1)}%)</span></div><div class="w-full h-2 bg-forest-50 rounded-full"><div class="h-full bg-forest-700 rounded-full" style="width:${Math.min(100, i.pct)}%"></div></div></div>`).join('');
+      document.getElementById('audit-wastage-list').innerHTML = (isCS ? ['Ceiling fans 22.7% (standard 75W vs 28W BLDC)', 'AC 15.1% (thermostat & filter check)', 'Other 49.0% (standby & water heating)'] : m.items.slice(0, 3).map(i => `${i.name}: ${i.kwh.toFixed(1)} kWh/mo — check AI Finder for lower-energy options.`)).map(r => `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">${escapeHtml(r)}</div>`).join('');
+      document.getElementById('recommendations-grid').innerHTML = RECOMMENDATIONS.map(r => {
+        const chk = state.selectedRecs.includes(r.id);
+        const ek = isCS ? r.caseStudyEstKwh : r.estimateRule(state.appliances, m.totalKwh);
+        return `<label class="cursor-pointer rounded-xl p-3.5 border ${chk ? 'bg-forest-50 border-forest-600' : 'bg-white border-forest-100'} flex flex-col justify-between gap-2"><div class="flex justify-between items-start"><strong class="text-xs">${r.title}</strong><input type="checkbox" class="rec-checkbox accent-forest-700" data-rec-id="${r.id}" ${chk ? 'checked' : ''} /></div><p class="text-[11px] text-forest-700">${r.description}</p><div class="text-xs font-bold text-forest-900 tabular-nums">Est: ${ek.toFixed(1)} kWh (₹${Math.round(ek * m.tariff)})</div></label>`;
+      }).join('');
+      document.getElementById('rec-total-badge').textContent = `Est. Savings: ${m.estSavingsKwh.toFixed(1)} kWh (₹${Math.round(m.estSavingsBill)})`;
+      renderPie('casePieChart', 'casePie', CASE_STUDY.categories.map(c => c.name), CASE_STUDY.categories.map(c => c.kwh));
+      renderBar('caseBarChart', 'caseBar', CASE_STUDY.categories.map(c => c.name), CASE_STUDY.categories.map(c => c.kwh));
+
+      // Quiz & Badges
+      renderQuiz();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function runAiFinder(badge = true) {
+      const cat = document.getElementById('ai-appliance-select').value;
+      const spec = ALTERNATIVES_DB[cat];
+      const uw = parseFloat(document.getElementById('ai-current-watt').value);
+      const cw = !isNaN(uw) && uw > 0 ? uw : spec.typicalWatt;
+      const hrs = Math.min(24, Math.max(0.5, parseFloat(document.getElementById('ai-hours').value) || 6));
+      const baseKwh = (cw * hrs * 30) / 1000;
+      document.getElementById('ai-baseline-badge').textContent = `Baseline: ${baseKwh.toFixed(1)} kWh (₹${Math.round(baseKwh * state.tariff)})`;
+      document.getElementById('ai-verdict-title').textContent = hrs <= 2 && cw < 500 ? 'Keep & Optimize First (Low Usage)' : 'Compare Alternatives Against Optimizing Current Unit';
+      document.getElementById('ai-verdict-desc').textContent = spec.keepAdvice;
+      const prio = document.getElementById('ai-priority').value;
+      const ranked = [...spec.alternatives].sort((a, b) => prio === 'efficiency' ? a.estWatt - b.estWatt : (a.tier === prio ? -1 : 1));
+      document.getElementById('ai-alternatives-grid').innerHTML = ranked.map(a => {
+        const ak = (a.estWatt * hrs * 30) / 1000;
+        return `<div class="card-surface rounded-2xl p-4 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-forest-800">${a.name}</span><span class="tabular-nums">~${a.estWatt}W</span></div><p class="text-xs text-forest-700">${a.why}</p><div class="text-xs font-bold tabular-nums pt-2 border-t border-forest-100">${ak.toFixed(1)} kWh/mo (Saves ${Math.max(0, baseKwh - ak).toFixed(1)} kWh)</div></div>`;
+      }).join('');
+      document.getElementById('ai-compare-tbody').innerHTML = [`<tr class="bg-forest-50 font-semibold"><td class="py-2 pr-3">Current: ${spec.label}</td><td class="py-2 px-3">${cw}W</td><td class="py-2 px-3">${baseKwh.toFixed(1)}</td><td class="py-2 px-3">₹${Math.round(baseKwh * state.tariff)}</td><td class="py-2 pl-3">Baseline</td></tr>`]
+        .concat(ranked.map(a => { const ak = (a.estWatt * hrs * 30) / 1000; return `<tr><td class="py-2 pr-3">${a.name}</td><td class="py-2 px-3">~${a.estWatt}W</td><td class="py-2 px-3">${ak.toFixed(1)}</td><td class="py-2 px-3">₹${Math.round(ak * state.tariff)}</td><td class="py-2 pl-3 font-semibold text-forest-700">-${Math.max(0, baseKwh - ak).toFixed(1)} kWh</td></tr>`; })).join('');
+      renderBar('aiCompareChart', 'aiCompare', ['Current', ...ranked.map(a => a.name.split('(')[0].trim())], [baseKwh, ...ranked.map(a => (a.estWatt * hrs * 30) / 1000)], ['#94A3B8', '#4338CA', '#6D28D9', '#8B5CF6']);
+      if (badge) unlockBadge('smart_switch');
+    }
+
+    function renderSimulator() {
+      const base = state.appliances.reduce((s, a) => s + calcKwh(a), 0);
+      const bldc = document.getElementById('wif-bldc').checked, ac25 = document.getElementById('wif-ac25').checked, delta = parseFloat(document.getElementById('wif-ac-delta').value) || 0;
+      document.getElementById('wif-ac-hours-val').textContent = `${delta >= 0 ? '+' : ''}${delta} hrs`;
+      let after = 0;
+      state.appliances.forEach(a => {
+        let w = a.watt, h = a.hours, l = a.name.toLowerCase();
+        if (bldc && l.includes('fan') && !l.includes('bldc') && w >= 60) w = 28;
+        if (l.includes('ac') || l.includes('air conditioner')) { h = Math.max(0, Math.min(24, h + delta)); if (ac25) w *= 0.8; }
+        after += (w * a.qty * h * 30) / 1000;
+      });
+      const diff = after - base;
+      document.getElementById('wif-before-kwh').textContent = `${base.toFixed(1)} kWh`;
+      document.getElementById('wif-before-bill').textContent = `₹${Math.round(base * state.tariff)}`;
+      document.getElementById('wif-after-kwh').textContent = `${after.toFixed(1)} kWh`;
+      document.getElementById('wif-after-bill').textContent = `₹${Math.round(after * state.tariff)}`;
+      document.getElementById('wif-diff-kwh').textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} kWh`;
+      document.getElementById('wif-diff-bill').textContent = `${diff >= 0 ? '+' : '-'}₹${Math.abs(Math.round(diff * state.tariff))}`;
+      const ef = parseFloat(document.getElementById('wif-ef-input').value);
+      const co2 = document.getElementById('wif-diff-co2');
+      if (!isNaN(ef) && ef > 0) { co2.textContent = `CO₂: ${(diff * ef).toFixed(1)} kg`; co2.classList.remove('hidden'); } else co2.classList.add('hidden');
+      renderBar('wifBarChart', 'wifBar', ['Before', 'After'], [base, after], ['#94A3B8', '#4338CA']);
+    }
+
+    function renderBillExplainer() {
+      const u = Math.max(1, parseFloat(document.getElementById('bill-units').value) || 1);
+      const e = Math.max(0, parseFloat(document.getElementById('bill-energy-chg').value) || 0);
+      const f = Math.max(0, parseFloat(document.getElementById('bill-fixed-chg').value) || 0);
+      const t = Math.max(0, parseFloat(document.getElementById('bill-tax-chg').value) || 0);
+      const tot = e + f + t;
+      document.getElementById('bill-total-badge').textContent = `Total: ₹${Math.round(tot)}`;
+      document.getElementById('bill-explainer-cards').innerHTML = [
+        { k: 'Units', v: `${u} kWh`, d: 'Total meter consumption.' }, { k: 'Energy Charges', v: `₹${Math.round(e)}`, d: 'Slab cost for units used.' },
+        { k: 'Fixed Charges', v: `₹${Math.round(f)}`, d: 'Monthly connection fee.' }, { k: 'Taxes & Rate', v: `₹${Math.round(t)} (₹${(tot / u).toFixed(2)}/kWh)`, d: 'Duty + effective unit rate.' }
+      ].map(c => `<div class="p-3 rounded-xl bg-forest-50 border border-forest-100 text-xs"><div class="text-forest-600">${c.k}</div><div class="text-base font-bold tabular-nums">${c.v}</div><div>${c.d}</div></div>`).join('');
+    }
+
+    function renderQuiz() {
+      const lvls = ['Level 1: Beginner', 'Level 2: Expert', 'Level 3: Detective', 'Level 4: Champion', 'Level 5: WattWise Master'];
+      document.getElementById('quiz-level-badge').textContent = lvls[Math.min(4, state.quizScore)];
+      const qc = document.getElementById('quiz-container');
+      if (state.quizIdx >= QUIZ_QUESTIONS.length) {
+        qc.innerHTML = `<div class="p-5 rounded-xl bg-forest-50 text-center space-y-2"><div class="text-xl font-bold">Score: ${state.quizScore}/${QUIZ_QUESTIONS.length}</div><button type="button" id="restart-quiz-btn" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold">Play Again</button></div>`;
+      } else {
+        const q = QUIZ_QUESTIONS[state.quizIdx];
+        qc.innerHTML = `<p class="text-sm font-bold">${q.q}</p><div class="space-y-1.5">${q.options.map((o, i) => `<button type="button" data-qopt="${i}" class="quiz-opt-btn w-full text-left px-3.5 py-2 rounded-xl border border-forest-200 bg-white hover:bg-forest-50 text-xs">${o}</button>`).join('')}</div><div id="quiz-feedback" class="hidden p-2.5 rounded-xl text-xs"></div><button type="button" id="quiz-next-btn" class="hidden px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold">Next</button>`;
+      }
+      document.getElementById('badge-count-label').textContent = `${state.unlockedBadges.length}/${ACHIEVEMENTS_DEF.length}`;
+      document.getElementById('achievements-list').innerHTML = ACHIEVEMENTS_DEF.map(b => {
+        const u = state.unlockedBadges.includes(b.id);
+        return `<div class="p-2.5 rounded-xl border flex items-center gap-2.5 ${u ? 'bg-forest-50 border-forest-500' : 'bg-gray-50 opacity-60'}"><i data-lucide="${b.icon}" class="w-4 h-4 text-forest-800"></i><div class="text-xs flex-1"><strong>${b.title}</strong><div class="text-[11px] text-forest-700">${b.desc}</div></div><span class="text-[11px] font-bold">+${b.xp}</span></div>`;
+      }).join('');
+    }
+
+    function downloadReport() {
+      const m = getActiveMetrics();
+      const rows = m.items.map(i => `<tr><td style="padding:8px;border-bottom:1px solid #dcd9f8">${escapeHtml(i.name)}</td><td style="padding:8px;border-bottom:1px solid #dcd9f8;text-align:right">${i.kwh.toFixed(1)} kWh</td><td style="padding:8px;border-bottom:1px solid #dcd9f8;text-align:right">₹${Math.round(i.cost)}</td></tr>`).join('');
+      const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>WattWise Report</title></head><body style="font-family:Arial,sans-serif;max-width:760px;margin:32px auto"><h1>WattWise AI Energy Audit</h1><p>Total: ${m.totalKwh.toFixed(1)} kWh | Est. Bill: ₹${Math.round(m.totalBill)}</p><table style="width:100%;border-collapse:collapse">${rows}</table></body></html>`], { type: 'text/html' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'WattWise-Audit-Report.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      showToast('Report downloaded');
+    }
+
+    function initApp() {
+      loadState();
+      appendChatMessage('ai', `<p>Hi! I'm <strong>WattWise AI</strong>—your independent energy assistant. I have all your household tools connected: ask me for <strong>appliance alternatives</strong>, <strong>energy audits</strong>, <strong>What-If simulations</strong>, or type appliances like <em>"Add 2 ceiling fans 75W 10 hrs"</em>.</p>`);
+
+      document.getElementById('preset-chips').innerHTML = PRESET_APPLIANCES.map((p, i) => `<button type="button" data-p="${i}" class="preset-chip px-2 py-1 rounded-lg bg-forest-50 border border-forest-200 text-[11px]">+ ${p.name}</button>`).join('');
+      document.getElementById('preset-chips').addEventListener('click', (e) => {
+        const b = e.target.closest('.preset-chip'); if (!b) return;
+        const p = PRESET_APPLIANCES[Number(b.dataset.p)];
+        document.getElementById('app-name').value = p.name; document.getElementById('app-qty').value = p.qty; document.getElementById('app-watt').value = p.watt; document.getElementById('app-hours').value = p.hours;
+        document.getElementById('live-formula-output').textContent = `${((p.watt * p.qty * p.hours * 30) / 1000).toFixed(2)} kWh/mo`;
+      });
+
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+      document.querySelectorAll('.goto-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.goto)));
+      document.getElementById('floating-ai-btn').addEventListener('click', () => switchView('assistant'));
+      document.getElementById('xp-header-btn').addEventListener('click', () => switchView('learn'));
+
+      document.getElementById('chat-form').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('chat-input'); handleAiChatQuery(i.value); i.value = ''; });
+      document.getElementById('prompt-chips').addEventListener('click', (e) => { const b = e.target.closest('.chip-btn'); if (b) handleAiChatQuery(b.dataset.prompt); });
+      document.getElementById('new-chat-btn').addEventListener('click', () => { document.getElementById('chat-messages').innerHTML = ''; appendChatMessage('ai', `<p>Fresh chat started. Ask me anything about your appliances or energy savings!</p>`); });
+      document.getElementById('ai-side-analyze-top').addEventListener('click', () => { const m = getActiveMetrics(); if (m.largest) handleAiChatQuery(`Suggest alternatives for ${m.largest.name}`); });
+      document.getElementById('voice-btn').addEventListener('click', () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { showToast('Voice input not supported in this browser'); return; }
+        const r = new SR(); r.lang = 'en-IN';
+        r.onresult = (ev) => { const t = ev.results[0][0].transcript; document.getElementById('chat-input').value = t; handleAiChatQuery(t); };
+        r.start(); showToast('Listening...');
+      });
+
+      document.getElementById('mode-toggle-btn').addEventListener('click', () => { state.mode = state.mode === 'personal' ? 'casestudy' : 'personal'; saveState(); renderAll(); });
+      document.getElementById('banner-action-btn').addEventListener('click', () => { state.mode = state.mode === 'personal' ? 'casestudy' : 'personal'; saveState(); switchView(state.mode === 'casestudy' ? 'audit' : 'calculator'); if (state.mode === 'casestudy') document.querySelector('[data-audittab="casestudy"]').click(); });
+      document.getElementById('apply-casestudy-btn').addEventListener('click', () => { state.mode = 'casestudy'; saveState(); switchView('dashboard'); });
+      document.getElementById('switch-personal-btn').addEventListener('click', () => { state.mode = 'personal'; saveState(); switchView('calculator'); });
+
+      document.querySelectorAll('.simtab-btn').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.simtab-btn').forEach(x => { x.classList.remove('subtab-active'); x.classList.add('bg-white', 'text-forest-800'); });
+        b.classList.add('subtab-active'); b.classList.remove('bg-white', 'text-forest-800');
+        document.querySelectorAll('.simpanel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('simpanel-' + b.dataset.simtab).classList.remove('hidden');
+      }));
+      document.querySelectorAll('.audittab-btn').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.audittab-btn').forEach(x => { x.classList.remove('subtab-active'); x.classList.add('bg-white', 'text-forest-800'); });
+        b.classList.add('subtab-active'); b.classList.remove('bg-white', 'text-forest-800');
+        document.querySelectorAll('.auditpanel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('auditpanel-' + b.dataset.audittab).classList.remove('hidden');
+      }));
+
+      document.getElementById('ai-finder-form').addEventListener('submit', (e) => { e.preventDefault(); runAiFinder(true); });
+      document.getElementById('ai-inventory-chips').addEventListener('click', (e) => {
+        const c = e.target.closest('.ai-inv-chip'); if (!c) return;
+        const nm = c.dataset.invName.toLowerCase();
+        document.getElementById('ai-appliance-select').value = nm.includes('ac') ? 'ac' : nm.includes('fan') ? 'fan' : nm.includes('geyser') ? 'geyser' : nm.includes('fridge') ? 'fridge' : 'bulb';
+        document.getElementById('ai-current-watt').value = c.dataset.invW; document.getElementById('ai-hours').value = c.dataset.invH;
+        runAiFinder(true);
+      });
+
+      ['app-qty', 'app-watt', 'app-hours'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+        const q = Number(document.getElementById('app-qty').value) || 0, w = Number(document.getElementById('app-watt').value) || 0, h = Number(document.getElementById('app-hours').value) || 0;
+        document.getElementById('live-formula-output').textContent = `${((w * q * h * 30) / 1000).toFixed(2)} kWh/mo`;
+      }));
+      document.getElementById('tariff-input').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!isNaN(v) && v > 0) { state.tariff = v; saveState(); renderAll(); } });
+      document.getElementById('appliance-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const eid = document.getElementById('edit-appliance-id').value, name = document.getElementById('app-name').value.trim(), qty = Math.max(1, parseInt(document.getElementById('app-qty').value, 10) || 1), watt = Math.max(1, parseFloat(document.getElementById('app-watt').value) || 1), hours = Math.min(24, Math.max(0.1, parseFloat(document.getElementById('app-hours').value) || 1));
+        if (!name) return;
+        if (eid) { state.appliances = state.appliances.map(a => a.id === eid ? { ...a, name, qty, watt, hours } : a); document.getElementById('edit-appliance-id').value = ''; document.getElementById('form-title').textContent = 'Add Appliance'; document.getElementById('submit-appliance-label').textContent = 'Add Appliance'; document.getElementById('cancel-edit-btn').classList.add('hidden'); }
+        else { state.appliances.push({ id: 'p-' + Date.now(), name, qty, watt, hours }); unlockBadge('first_spark'); }
+        state.mode = 'personal'; document.getElementById('app-name').value = ''; saveState(); renderAll();
+      });
+      document.getElementById('cancel-edit-btn').addEventListener('click', () => { document.getElementById('edit-appliance-id').value = ''; document.getElementById('form-title').textContent = 'Add Appliance'; document.getElementById('submit-appliance-label').textContent = 'Add Appliance'; document.getElementById('cancel-edit-btn').classList.add('hidden'); });
+      document.getElementById('appliance-list-container').addEventListener('click', (e) => {
+        const eb = e.target.closest('.edit-app-btn'); if (eb) { const it = state.appliances.find(a => a.id === eb.dataset.editId); if (!it) return; document.getElementById('edit-appliance-id').value = it.id; document.getElementById('app-name').value = it.name; document.getElementById('app-qty').value = it.qty; document.getElementById('app-watt').value = it.watt; document.getElementById('app-hours').value = it.hours; document.getElementById('form-title').textContent = 'Edit Appliance'; document.getElementById('submit-appliance-label').textContent = 'Save'; document.getElementById('cancel-edit-btn').classList.remove('hidden'); return; }
+        const db = e.target.closest('.del-app-btn'); if (db) { state.appliances = state.appliances.filter(a => a.id !== db.dataset.delId); saveState(); renderAll(); }
+      });
+      document.getElementById('load-starter-btn').addEventListener('click', () => { state.appliances = [...STARTER_PERSONAL_APPLIANCES]; saveState(); renderAll(); });
+      document.getElementById('reset-personal-btn').addEventListener('click', () => { document.getElementById('confirm-modal').classList.remove('hidden'); document.getElementById('confirm-modal').classList.add('flex'); });
+      document.getElementById('modal-cancel-btn').addEventListener('click', () => { document.getElementById('confirm-modal').classList.add('hidden'); document.getElementById('confirm-modal').classList.remove('flex'); });
+      document.getElementById('modal-confirm-btn').addEventListener('click', () => { state.appliances = []; saveState(); renderAll(); document.getElementById('confirm-modal').classList.add('hidden'); document.getElementById('confirm-modal').classList.remove('flex'); });
+
+      document.querySelectorAll('.wif-control').forEach(el => el.addEventListener('input', renderSimulator));
+      document.querySelectorAll('.bill-input').forEach(el => el.addEventListener('input', renderBillExplainer));
+      document.getElementById('bill-load-gurugram').addEventListener('click', () => { document.getElementById('bill-units').value = 290; document.getElementById('bill-energy-chg').value = 1595; document.getElementById('bill-fixed-chg').value = 180; document.getElementById('bill-tax-chg').value = 110; renderBillExplainer(); });
+      document.getElementById('run-detective-btn').addEventListener('click', () => {
+        const m = getActiveMetrics();
+        document.getElementById('detective-output').innerHTML = m.largest ? `<div class="p-3 rounded-xl bg-forest-50 border border-forest-200 text-xs">Primary driver: <strong>${escapeHtml(m.largest.name)}</strong> (${m.largest.kwh.toFixed(1)} kWh/mo). Check AI Finder for alternatives.</div>` : `<div class="p-3 rounded-xl bg-forest-50 text-xs">Add appliances first.</div>`;
+        unlockBadge('energy_detective');
+      });
+      document.getElementById('detective-symptoms').addEventListener('click', (e) => {
+        const b = e.target.closest('.symptom-btn'); if (!b) return;
+        document.getElementById('run-detective-btn').click();
+      });
+
+      document.getElementById('recommendations-grid').addEventListener('change', (e) => {
+        const cb = e.target.closest('.rec-checkbox'); if (!cb) return;
+        if (cb.checked && !state.selectedRecs.includes(cb.dataset.recId)) state.selectedRecs.push(cb.dataset.recId);
+        else if (!cb.checked) state.selectedRecs = state.selectedRecs.filter(x => x !== cb.dataset.recId);
+        saveState(); renderAll();
+      });
+      document.getElementById('download-report-btn').addEventListener('click', downloadReport);
+      document.getElementById('print-report-btn').addEventListener('click', () => window.print());
+
+      document.getElementById('quiz-container').addEventListener('click', (e) => {
+        const ob = e.target.closest('.quiz-opt-btn');
+        if (ob && !state.quizAnswered) {
+          state.quizAnswered = true;
+          const q = QUIZ_QUESTIONS[state.quizIdx], fb = document.getElementById('quiz-feedback');
+          if (Number(ob.dataset.qopt) === q.answer) { state.quizScore++; fb.className = 'p-2.5 rounded-xl text-xs bg-forest-50 text-forest-900 border border-forest-300'; fb.innerHTML = `<strong>Correct!</strong> ${q.explain}`; unlockBadge('eco_explorer'); }
+          else { fb.className = 'p-2.5 rounded-xl text-xs bg-amber-50 text-amber-950 border border-amber-300'; fb.innerHTML = `<strong>Not quite.</strong> ${q.explain}`; }
+          fb.classList.remove('hidden'); document.getElementById('quiz-next-btn').classList.remove('hidden'); return;
+        }
+        if (e.target.id === 'quiz-next-btn') { state.quizIdx++; state.quizAnswered = false; renderQuiz(); if (window.lucide) lucide.createIcons(); return; }
+        if (e.target.id === 'restart-quiz-btn') { state.quizIdx = 0; state.quizScore = 0; state.quizAnswered = false; renderQuiz(); if (window.lucide) lucide.createIcons(); }
+      });
+
+      switchView('assistant');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
